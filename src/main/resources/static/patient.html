@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Patient Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header><strong>Smart Clinic</strong><span><span id="who"></span> <button onclick="logout()">Logout</button></span></header>
+<main>
+    <div class="card">
+        <h2>Book an appointment</h2>
+        <select id="doctor"></select>
+        <input id="date" type="date">
+        <button onclick="showSlots()">Show free slots</button>
+        <div id="slots" class="slots"></div>
+    </div>
+
+    <div class="card">
+        <h2>My appointments</h2>
+        <table>
+            <thead><tr><th>Date</th><th>Time</th><th>Doctor</th><th>Queue #</th><th>Status</th><th></th></tr></thead>
+            <tbody id="mine"></tbody>
+        </table>
+    </div>
+</main>
+<div id="toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+    const s = requireRole('PATIENT');
+    $('date').min = today();
+    $('date').value = today();
+
+    async function loadDoctors() {
+        const docs = await api('GET', '/api/doctors');
+        $('doctor').innerHTML = docs.map(d =>
+            `<option value="${d.id}">${esc(d.name)} - ${esc(d.specialization)}</option>`).join('');
+    }
+
+    async function showSlots() {
+        const doctorId = $('doctor').value, date = $('date').value;
+        if (!doctorId || !date) return toast('Pick a doctor and a date', false);
+        try {
+            const r = await api('GET', `/api/doctors/${doctorId}/slots?date=${date}`);
+            $('slots').innerHTML = r.freeSlots.length
+                ? r.freeSlots.map(t => `<button onclick="book('${t}')">${t.slice(0, 5)}</button>`).join('')
+                : '<p>No free slots on this date.</p>';
+        } catch (e) { toast(e.message, false); }
+    }
+
+    async function book(t) {
+        if (!confirm('Book ' + t.slice(0, 5) + ' on ' + $('date').value + '?')) return;
+        try {
+            const a = await api('POST', '/api/appointments', {
+                doctorId: Number($('doctor').value), patientId: s.profileId,
+                appointmentDate: $('date').value, slotTime: hms(t)
+            });
+            toast('Booked! Your queue number is ' + a.queueNumber);
+            showSlots();
+            loadMine();
+        } catch (e) { toast(e.message, false); }
+    }
+
+    async function loadMine() {
+        const list = await api('GET', '/api/appointments/patient/' + s.profileId);
+        list.sort((a, b) => (b.appointmentDate + b.slotTime).localeCompare(a.appointmentDate + a.slotTime));
+        $('mine').innerHTML = list.map(a => `
+      <tr>
+        <td>${a.appointmentDate}</td>
+        <td>${a.slotTime.slice(0, 5)}</td>
+        <td>${esc(a.doctorName)}</td>
+        <td>${a.queueNumber == null ? '' : a.queueNumber}</td>
+        <td><span class="badge ${a.status}">${a.status}</span></td>
+        <td>${a.status === 'BOOKED' ? `<button class="danger" onclick="cancelAppt(${a.id})">Cancel</button>` : ''}</td>
+      </tr>`).join('') || '<tr><td colspan="6">No appointments yet</td></tr>';
+    }
+
+    async function cancelAppt(id) {
+        if (!confirm('Cancel this appointment?')) return;
+        try {
+            await api('PUT', `/api/appointments/${id}/cancel`);
+            toast('Appointment cancelled');
+            loadMine();
+            showSlots();
+        } catch (e) { toast(e.message, false); }
+    }
+
+    if (s) { loadDoctors().then(showSlots).catch(e => toast(e.message, false)); loadMine().catch(e => toast(e.message, false)); }
+</script>
+</body>
+</html>

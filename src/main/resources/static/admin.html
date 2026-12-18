@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header><strong>Smart Clinic - Admin</strong><span><span id="who"></span> <button onclick="logout()">Logout</button></span></header>
+<main>
+    <div class="card">
+        <h2>Register a doctor</h2>
+        <form id="docForm">
+            <input id="dName" placeholder="Name" required>
+            <input id="dEmail" type="email" placeholder="Email" required>
+            <input id="dPass" type="password" placeholder="Password (min 6)" required>
+            <input id="dSpec" placeholder="Specialization" required>
+            <input id="dExp" type="number" min="0" placeholder="Years of experience" required>
+            <button type="submit">Add doctor</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Doctors</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Specialization</th><th>Exp.</th><th></th></tr></thead>
+            <tbody id="doctors"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Patients</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th></th></tr></thead>
+            <tbody id="patients"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>All appointments</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Doctor</th><th>Patient</th><th>Queue #</th><th>Status</th></tr></thead>
+            <tbody id="appts"></tbody>
+        </table>
+    </div>
+</main>
+<div id="toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+    const s = requireRole('ADMIN');
+
+    async function loadDoctors() {
+        const list = await api('GET', '/api/doctors');
+        $('doctors').innerHTML = list.map(d => `
+      <tr><td>${d.id}</td><td>${esc(d.name)}</td><td>${esc(d.email)}</td>
+      <td>${esc(d.specialization)}</td><td>${d.experienceYears == null ? '' : d.experienceYears}</td>
+      <td><button class="danger" onclick="del('doctors', ${d.id})">Delete</button></td></tr>`).join('')
+            || '<tr><td colspan="6">No doctors yet</td></tr>';
+    }
+
+    async function loadPatients() {
+        const list = await api('GET', '/api/patients');
+        $('patients').innerHTML = list.map(p => `
+      <tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${esc(p.email)}</td><td>${esc(p.phone)}</td>
+      <td><button class="danger" onclick="del('patients', ${p.id})">Delete</button></td></tr>`).join('')
+            || '<tr><td colspan="5">No patients yet</td></tr>';
+    }
+
+    async function loadAppts() {
+        const list = await api('GET', '/api/appointments');
+        list.sort((a, b) => (b.appointmentDate + b.slotTime).localeCompare(a.appointmentDate + a.slotTime));
+        $('appts').innerHTML = list.map(a => `
+      <tr><td>${a.id}</td><td>${a.appointmentDate}</td><td>${a.slotTime.slice(0, 5)}</td>
+      <td>${esc(a.doctorName)}</td><td>${esc(a.patientName)}</td>
+      <td>${a.queueNumber == null ? '' : a.queueNumber}</td>
+      <td><span class="badge ${a.status}">${a.status}</span></td></tr>`).join('')
+            || '<tr><td colspan="7">No appointments yet</td></tr>';
+    }
+
+    async function loadAll() {
+        try { await Promise.all([loadDoctors(), loadPatients(), loadAppts()]); }
+        catch (e) { toast(e.message, false); }
+    }
+
+    async function del(kind, id) {
+        if (!confirm('Delete this record?')) return;
+        try { await api('DELETE', `/api/${kind}/${id}`); toast('Deleted'); loadAll(); }
+        catch (e) { toast(e.message, false); }
+    }
+
+    $('docForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+            await api('POST', '/api/auth/register/doctor', {
+                name: $('dName').value, email: $('dEmail').value, password: $('dPass').value,
+                specialization: $('dSpec').value, experienceYears: Number($('dExp').value)
+            });
+            toast('Doctor registered');
+            $('docForm').reset();
+            loadAll();
+        } catch (err) { toast(err.message, false); }
+    });
+
+    if (s) loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #f3f6fb; color: #1f2937; }
+header { background: #2563eb; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+header button { background: #fff; color: #2563eb; }
+main { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+.card { background: #fff; border-radius: 10px; padding: 18px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); overflow-x: auto; }
+h2 { margin-top: 0; }
+input, select, button { padding: 9px 12px; margin: 4px 4px 4px 0; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
+button.danger { background: #dc2626; }
+.tabs button { background: #e2e8f0; color: #1f2937; }
+.tabs button.active { background: #2563eb; color: #fff; }
+.slots button { background: #16a34a; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #e2e8f0; }
+.badge.BOOKED { background: #dbeafe; }
+.badge.CANCELLED { background: #fee2e2; }
+.badge.COMPLETED { background: #dcfce7; }
+.auth { max-width: 420px; margin: 60px auto; }
+.auth input { width: 100%; }
+#toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 18px; border-radius: 8px; color: #fff; display: none; z-index: 10; }

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Doctor Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header><strong>Smart Clinic</strong><span><span id="who"></span> <button onclick="logout()">Logout</button></span></header>
+<main>
+    <div class="card">
+        <h2>Patient queue</h2>
+        <input id="qdate" type="date" onchange="loadQueue()">
+        <button onclick="loadQueue()">Refresh</button>
+        <table>
+            <thead><tr><th>Queue #</th><th>Time</th><th>Patient</th><th></th></tr></thead>
+            <tbody id="queue"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>My availability</h2>
+        <form id="availForm">
+            <select id="day">
+                <option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option>
+                <option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option><option>SUNDAY</option>
+            </select>
+            <input id="start" type="time" value="09:00" required>
+            <input id="end" type="time" value="12:00" required>
+            <input id="mins" type="number" value="15" min="5" max="120" title="Slot minutes" required>
+            <button type="submit">Add</button>
+        </form>
+        <table>
+            <thead><tr><th>Day</th><th>From</th><th>To</th><th>Slot (min)</th><th></th></tr></thead>
+            <tbody id="avail"></tbody>
+        </table>
+    </div>
+</main>
+<div id="toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+    const s = requireRole('DOCTOR');
+    $('qdate').value = today();
+
+    async function loadQueue() {
+        try {
+            const list = await api('GET', `/api/appointments/queue?doctorId=${s.profileId}&date=${$('qdate').value}`);
+            $('queue').innerHTML = list.map(a => `
+        <tr>
+          <td>${a.queueNumber}</td>
+          <td>${a.slotTime.slice(0, 5)}</td>
+          <td>${esc(a.patientName)}</td>
+          <td><button onclick="complete(${a.id})">Mark completed</button></td>
+        </tr>`).join('') || '<tr><td colspan="4">No patients booked for this date</td></tr>';
+        } catch (e) { toast(e.message, false); }
+    }
+
+    async function complete(id) {
+        try {
+            await api('PUT', `/api/appointments/${id}/complete`);
+            toast('Marked as completed');
+            loadQueue();
+        } catch (e) { toast(e.message, false); }
+    }
+
+    async function loadAvail() {
+        try {
+            const list = await api('GET', `/api/doctors/${s.profileId}/availability`);
+            $('avail').innerHTML = list.map(a => `
+        <tr>
+          <td>${a.dayOfWeek}</td><td>${a.startTime.slice(0, 5)}</td><td>${a.endTime.slice(0, 5)}</td>
+          <td>${a.slotMinutes}</td>
+          <td><button class="danger" onclick="delAvail(${a.id})">Delete</button></td>
+        </tr>`).join('') || '<tr><td colspan="5">No availability added yet</td></tr>';
+        } catch (e) { toast(e.message, false); }
+    }
+
+    $('availForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+            await api('POST', `/api/doctors/${s.profileId}/availability`, {
+                dayOfWeek: $('day').value, startTime: $('start').value,
+                endTime: $('end').value, slotMinutes: Number($('mins').value)
+            });
+            toast('Availability added');
+            loadAvail();
+        } catch (err) { toast(err.message, false); }
+    });
+
+    async function delAvail(id) {
+        if (!confirm('Delete this availability?')) return;
+        try { await api('DELETE', '/api/availability/' + id); loadAvail(); }
+        catch (e) { toast(e.message, false); }
+    }
+
+    if (s) { loadQueue(); loadAvail(); }
+</script>
+</body>
+</html>
