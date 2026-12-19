@@ -42,16 +42,16 @@ controller -> service -> repository -> MySQL
 ## Screenshots
 
 ### Login
-![Login](docs/Screenshots/login.png)
+![Login](docs/screenshots/login.png)
 
 ### Patient booking
-![Patient booking](docs/Screenshots/patient-booking.png)
+![Patient booking](docs/screenshots/patient-booking.png)
 
 ### Doctor queue
-![Doctor queue](docs/Screenshots/doctor-queue.png)
+![Doctor queue](docs/screenshots/doctor-queue.png)
 
 ### Admin dashboard
-![Admin dashboard](docs/Screenshots/admin.png)
+![Admin dashboard](docs/screenshots/admin.png)
 
 ### Tests
-![Tests passing](docs/Screenshots/tests.png)
+![Tests passing](docs/screenshots/tests.png)
