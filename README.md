@@ -39,19 +39,3 @@ Default admin: `admin@clinic.com` / `admin123` (change this in real use).
 
 ## Structure
 controller -> service -> repository -> MySQL
-## Screenshots
-
-### Login
-![Login](docs/screenshots/login.png)
-
-### Patient booking
-![Patient booking](docs/screenshots/patient-booking.png)
-
-### Doctor queue
-![Doctor queue](docs/screenshots/doctor-queue.png)
-
-### Admin dashboard
-![Admin dashboard](docs/screenshots/admin.png)
-
-### Tests
-![Tests passing](docs/screenshots/tests.png)
